@@ -1,4 +1,4 @@
-// server.js - Global Platform
+// server.js - Global Platform with embedded HTML
 const express = require('express');
 const bcrypt = require('bcrypt');
 const sqlite3 = require('sqlite3').verbose();
@@ -23,13 +23,285 @@ i18n.configure({
 app.use(helmet());
 app.use(express.json());
 app.use(i18n.init);
-// Serve static files from public folder
-app.use(express.static('public'));
 
-// Serve index.html at root
+// EMBEDDED HTML - No external file needed
+const HTML_CONTENT = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Global Marketplace</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f7fafc; color: #2d3748; line-height: 1.6; }
+    .header { background: white; border-bottom: 1px solid #e2e8f0; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .logo { font-size: 24px; font-weight: 700; color: #667eea; }
+    .selectors { display: flex; gap: 8px; }
+    select { padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background: white; font-size: 14px; }
+    .ad-banner { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px 24px; text-align: center; }
+    .ad-label { font-size: 11px; text-transform: uppercase; opacity: 0.9; margin-bottom: 12px; }
+    .ad-headline { font-size: 32px; font-weight: 700; margin-bottom: 12px; }
+    .ad-body { font-size: 16px; margin-bottom: 20px; opacity: 0.95; }
+    .ad-cta { display: inline-block; padding: 12px 28px; background: white; color: #667eea; text-decoration: none; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; font-size: 16px; }
+    .products { padding: 40px 24px; max-width: 1200px; margin: 0 auto; }
+    .section-title { font-size: 24px; margin-bottom: 24px; }
+    .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+    .product-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: transform 0.2s; }
+    .product-card:hover { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
+    .product-image { width: 100%; height: 180px; object-fit: cover; background: #f7fafc; }
+    .product-info { padding: 16px; }
+    .product-name { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .product-desc { font-size: 14px; color: #718096; margin-bottom: 12px; }
+    .product-price { font-size: 20px; font-weight: 700; color: #667eea; }
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+    .modal-overlay.active { display: flex; }
+    .modal { background: white; border-radius: 16px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { padding: 20px 20px 0; display: flex; justify-content: space-between; align-items: center; }
+    .modal-title { font-size: 22px; font-weight: 700; }
+    .modal-close { width: 32px; height: 32px; border: none; background: #f7fafc; border-radius: 50%; cursor: pointer; font-size: 18px; }
+    .modal-body { padding: 20px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 500; color: #4a5568; }
+    input { width: 100%; padding: 10px 14px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 15px; }
+    input:focus { outline: none; border-color: #667eea; }
+    .hint { font-size: 12px; color: #718096; margin-top: 4px; }
+    .password-strength { height: 4px; background: #e2e8f0; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+    .strength-bar { height: 100%; width: 0%; transition: all 0.3s; }
+    .weak { background: #f56565; width: 33%; }
+    .medium { background: #ed8936; width: 66%; }
+    .strong { background: #48bb78; width: 100%; }
+    .checkbox { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+    .checkbox input { width: auto; margin-top: 2px; }
+    .checkbox label { margin: 0; font-size: 13px; color: #718096; font-weight: 400; }
+    .checkbox a { color: #667eea; }
+    .submit-btn { width: 100%; padding: 12px; background: #667eea; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
+    .submit-btn:hover { background: #5a67d8; }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .error { color: #f56565; font-size: 13px; margin-top: 4px; display: none; }
+    .error.visible { display: block; }
+    .success { background: #c6f6d5; color: #22543d; padding: 12px; border-radius: 8px; margin-bottom: 16px; display: none; }
+    .success.visible { display: block; }
+    @media (max-width: 640px) { .ad-headline { font-size: 24px; } .header { flex-direction: column; align-items: stretch; } .selectors { justify-content: center; } }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="logo">🌍 GlobalMarket</div>
+    <div class="selectors">
+      <select id="countrySelect" onchange="changeCountry(this.value)">
+        <option value="US">🇺🇸 US</option>
+        <option value="CN">🇨🇳 CN</option>
+        <option value="IN">🇮🇳 IN</option>
+        <option value="BR">🇧🇷 BR</option>
+        <option value="RU">🇷🇺 RU</option>
+        <option value="JP">🇯🇵 JP</option>
+        <option value="DE">🇩🇪 DE</option>
+        <option value="GB">🇬🇧 GB</option>
+        <option value="FR">🇫🇷 FR</option>
+        <option value="IT">🇮🇹 IT</option>
+      </select>
+      <select id="langSelect" onchange="changeLang(this.value)">
+        <option value="en-US">English</option>
+        <option value="zh-CN">中文</option>
+        <option value="hi">हिन्दी</option>
+        <option value="es">Español</option>
+        <option value="pt-BR">Português</option>
+        <option value="ru">Русский</option>
+        <option value="ja">日本語</option>
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="ad-banner" id="adBanner">
+    <div class="ad-label">Advertisement</div>
+    <h1 class="ad-headline" id="adHeadline">Welcome to GlobalMarket</h1>
+    <p class="ad-body" id="adBody">Discover products from around the world</p>
+    <button class="ad-cta" onclick="openRegister()">Sign Up</button>
+  </div>
+
+  <section class="products">
+    <h2 class="section-title">Featured Products</h2>
+    <div class="products-grid" id="productsGrid">Loading...</div>
+  </section>
+
+  <div class="modal-overlay" id="modal" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h2 class="modal-title">Create Account</h2>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="success" id="successMsg">Account created successfully!</div>
+        <form id="regForm" onsubmit="handleSubmit(event)">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="name" required placeholder="John Doe">
+            <div class="error" id="nameError">Name too short</div>
+          </div>
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input type="tel" id="phone" required placeholder="+1 (555) 123-4567">
+            <div class="error" id="phoneError">Invalid phone</div>
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="email" required placeholder="john@example.com">
+            <div class="error" id="emailError">Invalid email</div>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="password" required minlength="8" placeholder="8+ characters">
+            <div class="password-strength"><div class="strength-bar" id="strengthBar"></div></div>
+            <div class="hint">At least 8 characters</div>
+            <div class="error" id="passwordError">Password too short</div>
+          </div>
+          <div class="checkbox">
+            <input type="checkbox" id="terms" required>
+            <label for="terms">I agree to the <a href="#">Terms</a> and <a href="#">Privacy Policy</a></label>
+          </div>
+          <div class="checkbox">
+            <input type="checkbox" id="marketing">
+            <label for="marketing">Send me promotional emails</label>
+          </div>
+          <button type="submit" class="submit-btn" id="submitBtn">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentCountry = 'US';
+    let currentLang = 'en-US';
+
+    async function init() {
+      loadAd();
+      loadProducts();
+    }
+
+    async function loadAd() {
+      try {
+        const res = await fetch('/api/ads?country=' + currentCountry + '&lang=' + currentLang);
+        const ad = await res.json();
+        document.getElementById('adHeadline').textContent = ad.headline;
+        document.getElementById('adBody').textContent = ad.body;
+      } catch (e) {
+        console.error('Failed to load ad:', e);
+      }
+    }
+
+    async function loadProducts() {
+      try {
+        const res = await fetch('/api/products?country=' + currentCountry + '&lang=' + currentLang);
+        const data = await res.json();
+        const grid = document.getElementById('productsGrid');
+        grid.innerHTML = data.products.map(function(p) {
+          return '<div class="product-card"><img src="' + p.image_url + '" class="product-image" alt="' + p.name + '"><div class="product-info"><div class="product-name">' + p.name + '</div><div class="product-desc">' + p.description + '</div><div class="product-price">' + p.price_formatted + '</div></div></div>';
+        }).join('');
+      } catch (e) {
+        console.error('Failed to load products:', e);
+      }
+    }
+
+    function changeCountry(c) {
+      currentCountry = c;
+      loadAd();
+      loadProducts();
+    }
+
+    function changeLang(l) {
+      currentLang = l;
+      loadAd();
+      loadProducts();
+    }
+
+    function openRegister() {
+      document.getElementById('modal').classList.add('active');
+    }
+
+    function closeModal(e) {
+      if (!e || e.target === document.getElementById('modal')) {
+        document.getElementById('modal').classList.remove('active');
+      }
+    }
+
+    document.getElementById('password').addEventListener('input', function(e) {
+      const val = e.target.value;
+      const bar = document.getElementById('strengthBar');
+      bar.className = 'strength-bar';
+      if (val.length >= 12 && /[A-Z]/.test(val) && /[0-9]/.test(val)) {
+        bar.classList.add('strong');
+      } else if (val.length >= 8) {
+        bar.classList.add('medium');
+      } else if (val.length > 0) {
+        bar.classList.add('weak');
+      }
+    });
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+      document.querySelectorAll('.error').forEach(function(el) { el.classList.remove('visible'); });
+      
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Creating...';
+
+      const data = {
+        name: document.getElementById('name').value,
+        phone: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value,
+        country_code: currentCountry,
+        consent_marketing: document.getElementById('marketing').checked,
+        consent_gdpr: false
+      };
+
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        
+        const result = await res.json();
+        
+        if (result.success) {
+          document.getElementById('successMsg').classList.add('visible');
+          document.getElementById('regForm').reset();
+          setTimeout(closeModal, 2000);
+        } else {
+          if (result.errors) {
+            result.errors.forEach(function(err) {
+              const el = document.getElementById(err.field + 'Error');
+              if (el) {
+                el.textContent = err.message;
+                el.classList.add('visible');
+              }
+            });
+          } else {
+            alert(result.error || 'Registration failed');
+          }
+        }
+      } catch (err) {
+        alert('Network error. Please try again.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Account';
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>`;
+
+// Serve HTML at root
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  res.send(HTML_CONTENT);
 });
+
 // Create data directory
 const DATA_DIR = './data';
 if (!fs.existsSync(DATA_DIR)) {
@@ -338,5 +610,5 @@ app.get('/api/health', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`🌍 Server running on port ${PORT}`);
+  console.log('🌍 Server running on port ' + PORT);
 });
