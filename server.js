@@ -23,7 +23,13 @@ i18n.configure({
 app.use(helmet());
 app.use(express.json());
 app.use(i18n.init);
+// Serve static files from public folder
+app.use(express.static('public'));
 
+// Serve index.html at root
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 // Create data directory
 const DATA_DIR = './data';
 if (!fs.existsSync(DATA_DIR)) {
